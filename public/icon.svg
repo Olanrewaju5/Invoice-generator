@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title>SimpleInvoice</title>
+  <defs>
+    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)" />
+  <rect x="54" y="46" width="148" height="168" rx="22" fill="#fffaf0" />
+  <rect x="74" y="74" width="48" height="48" rx="14" fill="#0f766e" opacity="0.16" />
+  <path d="M86 97h24M140 88h34M140 104h22M74 144h108M74 168h108" fill="none" stroke="#0f172a" stroke-linecap="round" stroke-linejoin="round" stroke-width="12" />
+  <path d="M88 99l9 9 18-18" fill="none" stroke="#0f766e" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" />
+  <circle cx="186" cy="188" r="26" fill="#f59e0b" />
+  <path d="M174 188h24M186 176v24" fill="none" stroke="#fffaf0" stroke-linecap="round" stroke-width="10" />
+</svg>
