@@ -19,7 +19,9 @@ import {
   createInvoiceNumber,
   downloadBlob,
   makePdfFileName,
+  openPendingWindow,
   roundMoney,
+  shouldOpenPdfInWindow,
 } from "@/lib/utils";
 
 function createDefaultItem(): InvoiceItem {
@@ -217,32 +219,39 @@ export async function generateInvoicePdf(id: string, templateId: TemplateId = DE
 }
 
 export async function shareInvoice(id: string) {
-  const finalized = await finalizeInvoice(id);
-  const bundle = await loadInvoiceBundle(id);
-  const pdfBytes = await generateInvoicePdf(id, bundle.invoice.templateId);
-  const blob = createPdfBlob(pdfBytes);
-  const fileName = makePdfFileName(finalized.invoiceNumber);
-  const file = new File([blob], fileName, { type: "application/pdf" });
-  const message = `${bundle.businessProfile.businessName} invoice ${finalized.invoiceNumber} for ${formatCurrency(finalized.totals.grandTotal, finalized.currency)}.`;
+  const pendingWindow = shouldOpenPdfInWindow() ? openPendingWindow() : null;
+  try {
+    const finalized = await finalizeInvoice(id);
+    const bundle = await loadInvoiceBundle(id);
+    const pdfBytes = await generateInvoicePdf(id, bundle.invoice.templateId);
+    const blob = createPdfBlob(pdfBytes);
+    const fileName = makePdfFileName(finalized.invoiceNumber);
+    const file = new File([blob], fileName, { type: "application/pdf" });
+    const message = `${bundle.businessProfile.businessName} invoice ${finalized.invoiceNumber} for ${formatCurrency(finalized.totals.grandTotal, finalized.currency)}.`;
 
-  if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({
-      title: finalized.invoiceNumber,
-      text: message,
-      files: [file],
-    });
+    if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+      pendingWindow?.close();
+      await navigator.share({
+        title: finalized.invoiceNumber,
+        text: message,
+        files: [file],
+      });
 
-    return { method: "native" as const };
+      return { method: "native" as const };
+    }
+
+    const fallbackMethod = await downloadBlob(blob, fileName, { pendingWindow });
+
+    if (fallbackMethod === "download" && typeof window !== "undefined") {
+      window.open(buildWhatsappShareUrl(message), "_blank", "noopener,noreferrer");
+    }
+
+    return {
+      method: fallbackMethod,
+      resumeHref: getResumeStepHref(finalized),
+    };
+  } catch (error) {
+    pendingWindow?.close();
+    throw error;
   }
-
-  const fallbackMethod = downloadBlob(blob, fileName);
-
-  if (fallbackMethod === "download" && typeof window !== "undefined") {
-    window.open(buildWhatsappShareUrl(message), "_blank", "noopener,noreferrer");
-  }
-
-  return {
-    method: fallbackMethod,
-    resumeHref: getResumeStepHref(finalized),
-  };
 }

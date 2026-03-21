@@ -49,7 +49,54 @@ function isAppleMobileBrowser() {
   return /iPad|iPhone|iPod/.test(userAgent) || hasTouchMac;
 }
 
-export function downloadBlob(blob: Blob, fileName: string) {
+function blobToDataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not prepare the PDF preview."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function shouldOpenPdfInWindow() {
+  if (typeof navigator === "undefined" || typeof window === "undefined") {
+    return false;
+  }
+
+  return isAppleMobileBrowser() || window.matchMedia("(display-mode: standalone)").matches;
+}
+
+export function openPendingWindow() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const pendingWindow = window.open("", "_blank");
+
+  if (!pendingWindow) {
+    return null;
+  }
+
+  pendingWindow.document.title = "Preparing invoice...";
+  pendingWindow.document.body.style.margin = "0";
+  pendingWindow.document.body.style.fontFamily = "sans-serif";
+  pendingWindow.document.body.style.background = "#f2f2f2";
+  pendingWindow.document.body.style.color = "#111111";
+  pendingWindow.document.body.style.display = "grid";
+  pendingWindow.document.body.style.placeItems = "center";
+  pendingWindow.document.body.innerHTML =
+    "<div style='padding:24px;text-align:center;font-size:16px;'>Preparing your invoice PDF...</div>";
+
+  return pendingWindow;
+}
+
+export async function downloadBlob(
+  blob: Blob,
+  fileName: string,
+  options?: {
+    pendingWindow?: Window | null;
+  },
+) {
   const url = URL.createObjectURL(blob);
   const revokeUrl = () => {
     window.setTimeout(() => {
@@ -57,8 +104,16 @@ export function downloadBlob(blob: Blob, fileName: string) {
     }, 60_000);
   };
 
-  if (isAppleMobileBrowser()) {
-    window.location.assign(url);
+  if (shouldOpenPdfInWindow()) {
+    const pendingWindow = options?.pendingWindow ?? openPendingWindow();
+
+    if (pendingWindow) {
+      const dataUrl = await blobToDataUrl(blob);
+      pendingWindow.location.replace(dataUrl);
+    } else {
+      window.location.assign(url);
+    }
+
     revokeUrl();
     return "open" as const;
   }

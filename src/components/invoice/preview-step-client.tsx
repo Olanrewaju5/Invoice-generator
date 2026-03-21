@@ -15,7 +15,12 @@ import {
   generateInvoicePdf,
   shareInvoice,
 } from "@/lib/services/invoice-service";
-import { downloadBlob, makePdfFileName } from "@/lib/utils";
+import {
+  downloadBlob,
+  makePdfFileName,
+  openPendingWindow,
+  shouldOpenPdfInWindow,
+} from "@/lib/utils";
 
 function createPdfBlob(pdfBytes: Uint8Array) {
   const buffer = pdfBytes.buffer as ArrayBuffer;
@@ -78,12 +83,15 @@ export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
               onClick={async () => {
                 setWorking("download");
                 setStatus(null);
+                const pendingWindow = shouldOpenPdfInWindow() ? openPendingWindow() : null;
 
                 try {
                   const finalized = await finalizeInvoice(invoiceId);
                   const pdfBytes = await generateInvoicePdf(invoiceId, finalized.templateId);
                   const blob = createPdfBlob(pdfBytes);
-                  const method = downloadBlob(blob, makePdfFileName(finalized.invoiceNumber));
+                  const method = await downloadBlob(blob, makePdfFileName(finalized.invoiceNumber), {
+                    pendingWindow,
+                  });
                   setStatus({
                     tone: "success",
                     message:
@@ -92,6 +100,7 @@ export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
                         : "Invoice opened in your browser. Use your browser's share or download option to save it.",
                   });
                 } catch (error) {
+                  pendingWindow?.close();
                   setStatus({
                     tone: "error",
                     message:
