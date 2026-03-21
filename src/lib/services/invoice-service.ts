@@ -235,11 +235,14 @@ export async function shareInvoice(id: string) {
     return { method: "native" as const };
   }
 
-  downloadBlob(blob, fileName);
+  const fallbackMethod = downloadBlob(blob, fileName);
 
-  if (typeof window !== "undefined") {
+  if (fallbackMethod === "download" && typeof window !== "undefined") {
     window.open(buildWhatsappShareUrl(message), "_blank", "noopener,noreferrer");
   }
 
-  return { method: "download" as const, resumeHref: getResumeStepHref(finalized) };
+  return {
+    method: fallbackMethod,
+    resumeHref: getResumeStepHref(finalized),
+  };
 }

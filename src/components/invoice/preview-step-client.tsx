@@ -29,7 +29,10 @@ interface PreviewStepClientProps {
 
 export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
   const [working, setWorking] = useState<"download" | "share" | null>(null);
-  const [statusMessage, setStatusMessage] = useState("");
+  const [status, setStatus] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
   const state = useInvoiceBundle(invoiceId);
 
   if (!state) {
@@ -74,14 +77,26 @@ export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
               disabled={working !== null}
               onClick={async () => {
                 setWorking("download");
-                setStatusMessage("");
+                setStatus(null);
 
                 try {
                   const finalized = await finalizeInvoice(invoiceId);
                   const pdfBytes = await generateInvoicePdf(invoiceId, finalized.templateId);
                   const blob = createPdfBlob(pdfBytes);
-                  downloadBlob(blob, makePdfFileName(finalized.invoiceNumber));
-                  setStatusMessage("PDF downloaded.");
+                  const method = downloadBlob(blob, makePdfFileName(finalized.invoiceNumber));
+                  setStatus({
+                    tone: "success",
+                    message:
+                      method === "download"
+                        ? "PDF downloaded."
+                        : "Invoice opened in your browser. Use your browser's share or download option to save it.",
+                  });
+                } catch (error) {
+                  setStatus({
+                    tone: "error",
+                    message:
+                      error instanceof Error ? error.message : "Could not prepare the PDF right now.",
+                  });
                 } finally {
                   setWorking(null);
                 }
@@ -96,15 +111,25 @@ export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
               disabled={working !== null}
               onClick={async () => {
                 setWorking("share");
-                setStatusMessage("");
+                setStatus(null);
 
                 try {
                   const result = await shareInvoice(invoiceId);
-                  setStatusMessage(
-                    result.method === "native"
-                      ? "Share sheet opened."
-                      : "PDF downloaded. A WhatsApp message window should also open.",
-                  );
+                  setStatus({
+                    tone: "success",
+                    message:
+                      result.method === "native"
+                        ? "Share sheet opened."
+                        : result.method === "download"
+                          ? "PDF downloaded. A WhatsApp message window should also open."
+                          : "Invoice opened in your browser. Use your browser's share or download option to save it.",
+                  });
+                } catch (error) {
+                  setStatus({
+                    tone: "error",
+                    message:
+                      error instanceof Error ? error.message : "Could not prepare the share file right now.",
+                  });
                 } finally {
                   setWorking(null);
                 }
@@ -139,9 +164,15 @@ export function PreviewStepClient({ invoiceId }: PreviewStepClientProps) {
           </div>
         </Panel>
 
-        {statusMessage ? (
-          <Panel className="border border-black/10 bg-neutral-100 text-sm font-medium text-black">
-            {statusMessage}
+        {status ? (
+          <Panel
+            className={
+              status.tone === "error"
+                ? "border border-black bg-black text-sm font-medium text-white"
+                : "border border-black/10 bg-neutral-100 text-sm font-medium text-black"
+            }
+          >
+            {status.message}
           </Panel>
         ) : null}
       </div>

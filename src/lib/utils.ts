@@ -37,13 +37,44 @@ export async function readFileAsDataUrl(file: File) {
   });
 }
 
+function isAppleMobileBrowser() {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+
+  const userAgent = navigator.userAgent;
+  const platform = navigator.platform;
+  const hasTouchMac = platform === "MacIntel" && navigator.maxTouchPoints > 1;
+
+  return /iPad|iPhone|iPod/.test(userAgent) || hasTouchMac;
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
+  const revokeUrl = () => {
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 60_000);
+  };
+
+  if (isAppleMobileBrowser()) {
+    window.location.assign(url);
+    revokeUrl();
+    return "open" as const;
+  }
+
   const anchor = document.createElement("a");
+
   anchor.href = url;
   anchor.download = fileName;
+  anchor.rel = "noopener";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  revokeUrl();
+
+  return "download" as const;
 }
 
 export function buildWhatsappShareUrl(message: string) {
