@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -38,10 +37,6 @@ export function ItemsStepForm({
     control: form.control,
     name: "items",
   });
-
-  useEffect(() => {
-    form.reset(initialValues);
-  }, [form, initialValues]);
 
   useAutoSaveForm({ form, onAutoSave });
 

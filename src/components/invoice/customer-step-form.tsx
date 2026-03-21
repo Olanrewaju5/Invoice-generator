@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -27,10 +26,6 @@ export function CustomerStepForm({
     resolver: zodResolver(customerStepSchema),
     defaultValues: initialValues,
   });
-
-  useEffect(() => {
-    form.reset(initialValues);
-  }, [form, initialValues]);
 
   useAutoSaveForm({ form, onAutoSave });
 

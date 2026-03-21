@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect } from "react";
+import { useDeferredValue } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -29,10 +29,6 @@ export function PricingStepForm({
     resolver: zodResolver(pricingStepSchema),
     defaultValues: initialValues,
   });
-
-  useEffect(() => {
-    form.reset(initialValues);
-  }, [form, initialValues]);
 
   useAutoSaveForm({ form, onAutoSave });
 
